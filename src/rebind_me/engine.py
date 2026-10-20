@@ -16,6 +16,7 @@ an injected callback.
 from __future__ import annotations
 
 import random
+import time
 from dataclasses import dataclass, field
 from typing import Callable, Iterable
 
@@ -28,6 +29,9 @@ _TimerCallback = Callable[[float], None]
 _RandomCallback = Callable[[], float]
 
 STICK_ACTIVATION_THRESHOLD = 0.68
+# Minimum time a simulated mouse button stays down so games observe a real
+# pressed state (and play the press animation) instead of an instant click.
+MOUSE_CLICK_DWELL_SECONDS = 0.04
 STICK_RELEASE_THRESHOLD = 0.42
 # A perpendicular axis this much stronger than the held one takes over.
 STICK_PERPENDICULAR_RATIO = 0.8
@@ -271,6 +275,10 @@ class MappingEngine:
         elif "mouse" in entry:
             code = entry["mouse"]
             self.output.key_down(code)
+            # Hold the button down briefly so the target observes a real pressed
+            # state and plays its press animation; an instant down+up is treated
+            # as a click with no visible pressed phase.
+            time.sleep(MOUSE_CLICK_DWELL_SECONDS)
             self.output.key_up(code)
         else:
             self.output.scroll(entry["scroll"])
@@ -363,6 +371,7 @@ class MappingEngine:
 
 __all__ = [
     "MappingEngine",
+    "MOUSE_CLICK_DWELL_SECONDS",
     "STICK_ACTIVATION_THRESHOLD",
     "STICK_PERPENDICULAR_RATIO",
     "STICK_RELEASE_THRESHOLD",
