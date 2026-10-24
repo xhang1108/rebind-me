@@ -383,8 +383,16 @@ class MappingValidationTest(unittest.TestCase):
 
 class PresetsValidationTest(unittest.TestCase):
     def test_empty_presets_valid(self) -> None:
-        result = validate_presets(DEFAULT_PRESETS)
+        result = validate_presets({"version": 1, "presets": {}})
         self.assertEqual(result["presets"], {})
+
+    def test_builtin_default_preset_is_valid(self) -> None:
+        result = validate_presets(DEFAULT_PRESETS)
+        self.assertIn(store.DEFAULT_PRESET_NAME, result["presets"])
+        self.assertEqual(
+            result["presets"][store.DEFAULT_PRESET_NAME]["mappings"],
+            DEFAULT_MAPPING_STORE["mappings"],
+        )
 
     def test_preset_round_trip(self) -> None:
         body = {

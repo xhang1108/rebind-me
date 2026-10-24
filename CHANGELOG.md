@@ -5,6 +5,12 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- New installs start with a built-in "Default" preset holding the bundled
+  mapping, so the stock layout is one Apply away instead of unreachable once it
+  has been edited. The mapping defaults are now defined once and shared by the
+  mapping store and that preset.
+
 ### Fixed
 - Simulated mouse clicks now hold the button down briefly (~40 ms) before
   releasing, so target applications observe a real pressed state and play the

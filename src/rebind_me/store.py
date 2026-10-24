@@ -95,8 +95,13 @@ def runtime_dir() -> Path:
     return Path(base) / "RebindMe"
 
 
-DEFAULT_MAPPING_STORE: dict = {
-    "version": MAPPING_VERSION,
+# The bundled default mapping is a preset, not an inline special case: it is
+# the single source of truth for both the first-run mapping store and the
+# built-in entry in the presets store. Keeping one copy here means a change to
+# the defaults only has to be made in one place.
+DEFAULT_PRESET_NAME = "Default"
+
+DEFAULT_MAPPING_PRESET: dict = {
     "enabled": True,
     "mappings": {
         "cross": {"mode": "single", "sequence": [["ControlLeft", "KeyK"], ["KeyL"]]},
@@ -119,6 +124,11 @@ DEFAULT_MAPPING_STORE: dict = {
         "mouseControl": True,
         "sensitivity": 1.5,
     },
+}
+
+DEFAULT_MAPPING_STORE: dict = {
+    "version": MAPPING_VERSION,
+    **copy.deepcopy(DEFAULT_MAPPING_PRESET),
 }
 
 DEFAULT_SETTINGS: dict = {
@@ -151,10 +161,14 @@ DEFAULT_SETTINGS: dict = {
 
 # Named snapshots of the mapping document. Each preset stores the same fields
 # the mapping store owns (enabled / mappings / actions / touchpad), so applying
-# one is a mapping replace. The store starts empty: presets are user-created.
+# one is a mapping replace. The bundled default mapping is shipped as a
+# read-only-ish built-in preset so "restore defaults" is just applying it; user
+# presets are added on top of this.
 DEFAULT_PRESETS: dict = {
     "version": PRESETS_VERSION,
-    "presets": {},
+    "presets": {
+        DEFAULT_PRESET_NAME: copy.deepcopy(DEFAULT_MAPPING_PRESET),
+    },
 }
 
 
@@ -658,8 +672,10 @@ class JsonStore:
 __all__ = [
     "ACTIONS",
     "DEFAULT_CHORD_DELAY_MS",
+    "DEFAULT_MAPPING_PRESET",
     "DEFAULT_MAPPING_STORE",
     "DEFAULT_PORT",
+    "DEFAULT_PRESET_NAME",
     "DEFAULT_PRESETS",
     "DEFAULT_REPEAT",
     "DEFAULT_SETTINGS",
