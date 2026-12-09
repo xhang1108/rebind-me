@@ -143,10 +143,41 @@ class Bridge:
             try:
                 self._start_server()
             except OSError as error:
-                # Keep the hardware loop alive if the port is already taken;
-                # only the API is unavailable until the next settings change.
-                self._server = None
+                # The configured port is already taken (often by another app,
+                # e.g. Vite on 4173). Scan upward for a free one so the bridge
+                # keeps its API instead of silently running headless.
                 self._log.warning("failed to bind API on port %s: %s", self._port(), error)
+                bound = None
+                start = self._port() + 1
+                for candidate in range(start, start + 200):
+                    if candidate > 65535:
+                        break
+                    try:
+                        self._start_server(candidate)
+                        bound = candidate
+                        break
+                    except OSError:
+                        continue
+                if bound is None:
+                    self._server = None
+                    self._log.warning("no free port found; API unavailable")
+                else:
+                    self._log.info("bridge rebound API on free port %s", bound)
+                    # Persist the chosen port so the tray, plugin and tools follow
+                    # without an environment override.
+                    try:
+                        current = self._settings.snapshot()
+                        if int(current.get("port", DEFAULT_PORT)) != bound:
+                            document = {
+                                key: value
+                                for key, value in current.items()
+                                if key != "baseVersion"
+                            }
+                            document["port"] = bound
+                            self._settings.replace(document, current["baseVersion"])
+                    except Exception:  # noqa: BLE001 - persistence is best-effort
+                        if self._log:
+                            self._log.warning("could not persist rebound port %s", bound)
             self._timer = threading.Thread(target=self._output_loop, name="rebind-output", daemon=True)
             self._timer.start()
             self.hid.start()

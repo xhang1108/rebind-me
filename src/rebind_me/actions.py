@@ -6,7 +6,10 @@ fake window and session data; execution goes through injected callables.
 
 from __future__ import annotations
 
+import logging
 from typing import Callable, Sequence
+
+_log = logging.getLogger(__name__)
 
 from .errors import RebindError
 from .webhook import WebhookClient
@@ -48,7 +51,10 @@ def _matches_process(name: str, target: str) -> bool:
     if not name or not target:
         return False
     stem = name[:-4] if name.lower().endswith(".exe") else name
-    return stem.lower() == target.lower()
+    # Tolerate process-name variants (e.g. an elevated bridge reading a
+    # differently-cased or suffixed executable) by also accepting a
+    # case-insensitive substring match.
+    return target.lower() in stem.lower() or stem.lower() == target.lower()
 
 
 class ActionRunner:
@@ -148,7 +154,22 @@ class ActionRunner:
             ),
             None,
         )
+        # Fall back to the window title when the process name cannot be read
+        # (elevated/unelevated mismatch, empty name, renamed executable).
         if target is None:
+            target = next(
+                (
+                    window
+                    for window in candidates
+                    if process.lower() in str(window.get("title", "")).lower()
+                ),
+                None,
+            )
+        if target is None:
+            names = [self.windows.process_name(w["pid"]) for w in candidates]
+            _log.warning(
+                "switch-to-app %r: no matching window among %s", process, names
+            )
             return {"focused": False, "reason": "not-running"}
 
         hwnd = int(target["hwnd"])

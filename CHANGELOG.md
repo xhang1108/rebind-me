@@ -15,3 +15,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 - Simulated mouse clicks now hold the button down briefly (~40 ms) before
   releasing, so target applications observe a real pressed state and play the
   press animation instead of an instant click with no visible pressed phase.
+- Bridge auto-falls back to the next free port when the configured port (default
+  4173) is occupied, and persists the chosen port for the tray, plugin and
+  tools.
+- `switch-to-app` now matches the target by window title when the process name
+  cannot be read, and logs candidate process names when no target is found.

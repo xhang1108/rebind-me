@@ -24,7 +24,25 @@ from pathlib import Path
 from urllib import request
 from urllib.error import HTTPError, URLError
 
-BASE_URL = os.environ.get("REBIND_ME_URL", "http://127.0.0.1:4173")
+DEFAULT_PORT = 4173
+
+
+def _resolve_base_url() -> str:
+    env = os.environ.get("REBIND_ME_URL")
+    if env:
+        return env.rstrip("/")
+    base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
+    try:
+        document = json.loads((Path(base) / "RebindMe" / "settings.json").read_text(encoding="utf-8"))
+        port = int(document.get("port", DEFAULT_PORT))
+        if 1 <= port <= 65535:
+            return f"http://127.0.0.1:{port}"
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        pass
+    return f"http://127.0.0.1:{DEFAULT_PORT}"
+
+
+BASE_URL = _resolve_base_url()
 STATES = ("idle", "working", "approval", "error")
 
 

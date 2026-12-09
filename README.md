@@ -34,7 +34,9 @@ idle` from `session.execution.*`, with `permission` / `form` requests holding
    This registers the elevated bridge to start at startup, adds the tray to
    `HKCU\...\Run`, and starts the bridge immediately.
 2. Use the tray icon (notification area): **Open UI**, or just visit
-   <http://127.0.0.1:4173/> in a browser.
+   <http://127.0.0.1:4173/> in a browser. (If 4173 is already taken by
+   another program, the bridge automatically moves to the next free port and
+   remembers it; the tray, plugin and tools follow. Override with `REBIND_ME_URL`.)
 
 After that, start / stop / restart from the tray — no further UAC prompts.
 To remove it later, right-click `uninstall.cmd` and run it as administrator.
